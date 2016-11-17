@@ -1,6 +1,3 @@
-Memory management every engineer need to know!
-==============================================
-
 ## Prepare reading
 ### relevant reading:
  - [Anatomy of a Program in Memory](http://duartes.org/gustavo/blog/post/anatomy-of-a-program-in-memory/)<br>
