@@ -1,1 +1,3 @@
-[charlesliu.cn.bj@gmail.com](charlesliu.cn.bj@gmail.com)
+ - Mail: [charlesliu.cn.bj@gmail.com](charlesliu.cn.bj@gmail.com)
+ - Status: [Can be hired]()
+ - Avatar: <img src="https://avatars2.githubusercontent.com/u/18495779?v=3&s=460"></img>
