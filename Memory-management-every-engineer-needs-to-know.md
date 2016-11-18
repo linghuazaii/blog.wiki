@@ -81,4 +81,167 @@ ffffffffff600000-ffffffffff601000 r-xp 00000000 00:00 0                  [vsysca
  - `glibc`内存管理基于`ptmalloc`,`ptmalloc`基于`dlmalloc`
  - `dlmalloc`源码：[dlmalloc](https://github.com/linghuazaii/dlmalloc)
  - `ptmalloc`源码：[ptmalloc](http://www.malloc.de/malloc/ptmalloc3-current.tar.gz)
- - To be continued ...
+<br><br>
+```
+struct malloc_chunk {
+
+  INTERNAL_SIZE_T      prev_size;  /* Size of previous chunk (if free).  */
+  INTERNAL_SIZE_T      size;       /* Size in bytes, including overhead. */
+
+  struct malloc_chunk* fd;         /* double links -- used only if free. */
+  struct malloc_chunk* bk;
+};
+```
+`dlmalloc`使用`malloc_chunk`结构体存储每块申请的内存的具体信息，在32位系统里`sizeof(malloc_chunk) = 16`，在64位系统里`sizeof(malloc_chunk) = 32`，**example:**<br>
+```
+int main(int argc, char **argv) {
+    void *mem = malloc(0);
+    malloc_stats();
+
+    return 0;
+}
+```
+我的机器是64位的，调用`malloc(0)`其实也申请了内存，这块内存空间大小就是`sizeof(malloc_chunk) = 32`，运行以上代码将显示如下结果:<br>
+> Arena 0:<br>
+> system bytes     =     135168<br>
+> **in use bytes     =         32**<br>
+> Total (incl. mmap):<br>
+> system bytes     =     135168<br>
+> in use bytes     =         32<br>
+> max mmap regions =          0<br>
+> max mmap bytes   =          0<br>  
+
+所以，你申请的内存看上去是这样子的。<br>
+&emsp;&emsp;&emsp;<img src="https://github.com/linghuazaii/blog/blob/master/image/memory_management/malloc_chunk.png"></img><br><br>
+
+```
+struct malloc_state {
+  /* The maximum chunk size to be eligible for fastbin */
+  INTERNAL_SIZE_T  max_fast;   /* low 2 bits used as flags */
+  /* Fastbins */
+  mfastbinptr      fastbins[NFASTBINS];
+  /* Base of the topmost chunk -- not otherwise kept in a bin */
+  mchunkptr        top;
+  /* The remainder from the most recent split of a small request */
+  mchunkptr        last_remainder;
+  /* Normal bins packed as described above */
+  mchunkptr        bins[NBINS * 2];
+  /* Bitmap of bins. Trailing zero map handles cases of largest binned size */
+  unsigned int     binmap[BINMAPSIZE+1];
+  /* Tunable parameters */
+  CHUNK_SIZE_T     trim_threshold;
+  INTERNAL_SIZE_T  top_pad;
+  INTERNAL_SIZE_T  mmap_threshold;
+  /* Memory map support */
+  int              n_mmaps;
+  int              n_mmaps_max;
+  int              max_n_mmaps;
+  /* Cache malloc_getpagesize */
+  unsigned int     pagesize;
+  /* Track properties of MORECORE */
+  unsigned int     morecore_properties;
+  /* Statistics */
+  INTERNAL_SIZE_T  mmapped_mem;
+  INTERNAL_SIZE_T  sbrked_mem;
+  INTERNAL_SIZE_T  max_sbrked_mem;
+  INTERNAL_SIZE_T  max_mmapped_mem;
+  INTERNAL_SIZE_T  max_total_mem;
+};
+
+typedef struct malloc_state *mstate;
+static struct malloc_state av_;
+```
+这个名叫`av_`的结构体就是用来存储内存申请的具体信息的，无论是`brk`的也好，还是`mmap`的也好，都会记录在案。<br>
+<br>
+
+**关于malloc**<br>
+ - 当你调用`malloc`时，`dlmalloc`首先确定`mstate.fastbins`和`mstate.bins`有没有满足需求的内存块大小，有就可以直接使用。如果`malloc`申请内存大小超过`M_MMAP_THRESHOLD`即`128 * 1024`并且`free list`里没有满足需要的内存大小，`malloc`就会调用`mmap`申请内存。因为有一个`header`，所以大小为`128 * 1024 - 32`，具体信息可以`man mallopt`，我就不贴`dlmalloc`的源码了，感兴趣可以自己去翻。**example:(strace跟踪系统调用)**<br>
+```
+int main(int argc, char **argv) {
+    void *mem = malloc(1024 * 128 - 24);
+    malloc_stats();
+
+    return 0;
+}
+```
+编译以上代码，`strace`结果：<br>
+> brk(0)                                  = 0xa2c000<br>
+> brk(0xa6d000)                           = 0xa6d000<br>  
+
+```
+int main(int argc, char **argv) {
+    void *mem = malloc(1024 * 128 - 24 + 1);
+    malloc_stats();
+
+    return 0;
+}
+```
+编译以上代码，`strace`结果：<br>
+> mmap(NULL, 135168, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f65339a6000<br>  
+
+为什么是24而不是`sizeof(malloc_chunk)`，我猜`glibc`修改了`dlmalloc`实现，因为我看到的`dlmalloc`源码不是这样子的。<br>
+<br>
+
+**关于malloc_trim**<br>
+ - `malloc_trim`用来归还申请的内存给系统，但是只归还通过`brk`申请的内存块，归还大小为`N * PAGE_SZIE`，一般linux的`PAGE_SIZE`为4096Bytes，详情可以`man getpagesize`。<br>
+<br>
+
+**关于free**<br>
+ - `free`归还通过`brk`申请的内存到`mstate.fastbin`，如果`free`的内存是通过`brk`申请的并且其大小超过了`FASTBIN_CONSOLIDATION_THRESHOLD`即`DEFAULT_TRIM_THRESHOLD >> 1`即`256 * 1024 / 2`即`128K`，那么这块内存会通过`brk`缩减`program break`的方式直接归还给系统，`mmap`申请的内存直接通过`munmap`归还给系统。<br>
+<br>
+
+**关于realloc**<br>
+ - `realloc`嘛，自己`man realloc`吧，就是`malloc + memcpy`，但是此`memcpy`非彼`memcpy`，此`memcpy`是通过宏定义来实现的，代码如下：<br>
+```
+#define MALLOC_COPY(dest,src,nbytes)                                          \
+do {                                                                          \
+  INTERNAL_SIZE_T* mcsrc = (INTERNAL_SIZE_T*) src;                            \
+  INTERNAL_SIZE_T* mcdst = (INTERNAL_SIZE_T*) dest;                           \
+  CHUNK_SIZE_T  mctmp = (nbytes)/sizeof(INTERNAL_SIZE_T);                     \
+  long mcn;                                                                   \
+  if (mctmp < 8) mcn = 0; else { mcn = (mctmp-1)/8; mctmp %= 8; }             \
+  switch (mctmp) {                                                            \
+    case 0: for(;;) { *mcdst++ = *mcsrc++;                                    \
+    case 7:           *mcdst++ = *mcsrc++;                                    \
+    case 6:           *mcdst++ = *mcsrc++;                                    \
+    case 5:           *mcdst++ = *mcsrc++;                                    \
+    case 4:           *mcdst++ = *mcsrc++;                                    \
+    case 3:           *mcdst++ = *mcsrc++;                                    \
+    case 2:           *mcdst++ = *mcsrc++;                                    \
+    case 1:           *mcdst++ = *mcsrc++; if(mcn <= 0) break; mcn--; }       \
+  }                                                                           \
+} while(0)
+```
+<br>
+
+**关于memalign**<br>
+ - 不太看得懂，略过吧，反正是通过位运算实现的。<br>
+<br>
+
+**关于calloc**<br>
+ - `calloc`先调用`malloc`，然后调用`memset`，但是此`memset`非彼`memset`，此`memset`是通过宏定义实现的，代码如下：<br>
+```
+#define MALLOC_ZERO(charp, nbytes)                                            \
+do {                                                                          \
+  INTERNAL_SIZE_T* mzp = (INTERNAL_SIZE_T*)(charp);                           \
+  CHUNK_SIZE_T  mctmp = (nbytes)/sizeof(INTERNAL_SIZE_T);                     \
+  long mcn;                                                                   \
+  if (mctmp < 8) mcn = 0; else { mcn = (mctmp-1)/8; mctmp %= 8; }             \
+  switch (mctmp) {                                                            \
+    case 0: for(;;) { *mzp++ = 0;                                             \
+    case 7:           *mzp++ = 0;                                             \
+    case 6:           *mzp++ = 0;                                             \
+    case 5:           *mzp++ = 0;                                             \
+    case 4:           *mzp++ = 0;                                             \
+    case 3:           *mzp++ = 0;                                             \
+    case 2:           *mzp++ = 0;                                             \
+    case 1:           *mzp++ = 0; if(mcn <= 0) break; mcn--; }                \
+  }                                                                           \
+} while(0)
+```
+说实话，这个我没看太懂。<br>
+<br>
+
+**结语**<br>
+ - 就到这里吧，大家有什么感兴趣的想学的东西可以发邮件到我的email：[charles.cn.bj@gmail.com](charles.cn.bj@gmail.com)
+ - Google有自己的`tcmalloc`，GNU有自己通过`ptmalloc`改编的`malloc`，市面上还有`jemalloc`等等其他的`memory allocator`，写完这篇，我也要去写个`charles_malloc`了，Byebye……
