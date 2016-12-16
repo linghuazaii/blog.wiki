@@ -1,17 +1,3 @@
---- 
-title:      The Joy of Indexing
-desc:       A mental model for database indexing.
-keywords:   mongodb, indexing, b-tree, compound indexes
-created_at: 2010-09-21 16:34:46.179350 -04:00
-blog_post:  true
-mongodb: true
-layout: blog
-comments: true
-filter:
-- erb
-- textile
---- 
-
 We spend quite a lot of time at 10gen <a href="http://groups.google.com/group/mongodb-user">supporting MongoDB users</a>. The questions we
 receive are truly legion but, as you might guess, they tend to overlap.
 We get frequent queries on sharding, replica sets, and
@@ -31,7 +17,7 @@ But _caveat emptor_: what follows is a thought experiment. To get the most out o
 you can't skim it. Read every word. Use your imagination. Think through the
 quizzes. Do this, and your indexing struggles may soon be no more.
 
-h3. Picturing an index
+### Picturing an index
 
 To understand indexing, you need a picture in your head. So imagine a cookbook.
 And not just any cookbook. A massive cookbook, five thousand pages long with
@@ -58,7 +44,7 @@ page!</dd>
 
 The solution is to build an index.
 
-h3. The recipe search
+### The recipe search
 
 There are few ways you can imagine searching for a recipe, but the recipe's name
 is probably a good place to start. If we create an alphabetical listing at the
@@ -137,7 +123,7 @@ should give you some intuition about why this just isn't possible.</dd>
 Happily, there is a solution to the long lost chicken recipe, and its answer
 lies in the use of compound indexes.
 
-h3. Compound indexes
+### Compound indexes
 
 The two indexes we've created so far are single-key indexes: they both order
 just one data item from each recipe. We're now going to build out yet another
@@ -216,7 +202,7 @@ sample entries for this index to see why this is so.</dd>
 <code>ingredient</code>-><code>name</code> to find that recipe's page number?</dd>
 </dl>
 
-h3. Selectivity
+### Selectivity
 
 We're going to cover one more concept that you can use to design better
 indexes. It's the idea that some keys for your data will be more selective
@@ -249,7 +235,7 @@ all know now that queries on a compound index aren't possible if all we have is 
 <code>cuisine</code>-><code>ingredient</code> as they would appear as indexes in the Cookbook Omega.</dd>
 </dl>
 
-h3. Lessons and Limits
+### Lessons and Limits
 
 The goal of this post was to lay a groundwork for readers needing a better mental model of indexes.
 Having a solid mental model is always better than
