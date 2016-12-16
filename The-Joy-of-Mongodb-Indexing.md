@@ -1,3 +1,5 @@
+From [kylebanker.com](https://github.com/banker/kylebanker.com/blob/master/content/blog/2010/09/21/the-joy-of-mongodb-indexes.txt)
+
 We spend quite a lot of time at 10gen <a href="http://groups.google.com/group/mongodb-user">supporting MongoDB users</a>. The questions we
 receive are truly legion but, as you might guess, they tend to overlap.
 We get frequent queries on sharding, replica sets, and
