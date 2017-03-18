@@ -6,3 +6,4 @@ Welcome to Charles' Blog!
  - [Server Benchmarking](https://github.com/linghuazaii/blog/wiki/Server-Benchmarking)
  - [The Joy of Mongodb Indexing](https://github.com/linghuazaii/blog/wiki/The-Joy-of-Mongodb-Indexing)
  - [我为server省下了4.5G内存](https://github.com/linghuazaii/blog/wiki/%E6%88%91%E4%B8%BAserver%E7%9C%81%E4%B8%8B%E4%BA%864.5G%E5%86%85%E5%AD%98)
+ - [[新手乐园]和我一起学C - Hello World]()
