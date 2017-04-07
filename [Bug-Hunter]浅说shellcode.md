@@ -50,7 +50,7 @@ _start:
 &emsp;&emsp;用以上shellcode替换`code[]`的内容，编译运行，并没有segment fault，程序正常退出，在shell里`echo $?`获取程序执行的返回码，为10，证明我们的shellcode成功执行了。
 
 ### 一个简单的hello hacking world的例子
-```
+```asm
 ;hello.asm
 [SECTION .text]
 global _start
