@@ -7,7 +7,8 @@
 ### Hyper Thread
 &emsp;&emsp;<img src="https://github.com/linghuazaii/blog/blob/master/image/pthreads/UMA.png" />    
 
-&emsp;&emsp;在你的印象中，内存是不是这样的？古老的UMA（Uniform Memory Access），多个CPU共享一整个RAM。
+&emsp;&emsp;在你的印象中，内存是不是这样的？古老的UMA（Uniform Memory Access），多个CPU共享一整个RAM。  
+
 &emsp;&emsp;<img src="https://github.com/linghuazaii/blog/blob/master/image/pthreads/NUMA.png" />    
 
 &emsp;&emsp;现在的Linux Server，基本都是这样的，是不是感觉世界瞬间不一样了？即所说的NUMA（Non-Uniform Memory Access）。  
